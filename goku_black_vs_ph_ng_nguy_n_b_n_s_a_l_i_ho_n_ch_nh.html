@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Goku Black vs Phương Nguyên (方源)</title>
+<style>
+  :root {
+    --pink: #ff2e88;
+    --pink-soft: #ff99cc;
+    --jade: #10b981;
+    --jade-bright: #34d399;
+    --gold: #fbbf24;
+    --cyan: #38bdf8;
+    --violet: #a855f7;
+    --bg: #05070e;
+    --glass: rgba(7, 11, 20, 0.82);
+    --border: rgba(255, 255, 255, 0.18);
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #gameStage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  .hidden {
+    display: none !important;
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 8px 10px 0;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    align-items: start;
+    z-index: 20;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  #hud > * { pointer-events: auto; }
+  body.hide-hud #hud,
+  body.hide-hud #dockWrap,
+  body.hide-hud #touchNav,
+  body.hide-hud #comboBox {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  #showHudPill {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 40;
+    display: none;
+    border: 1px solid var(--border);
+    background: rgba(5, 10, 18, 0.9);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  body.hide-hud #showHudPill { display: block; }
+
+  .p-panel {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 9px;
+    min-width: 0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
+  .p-panel.p1 { border-color: rgba(255, 46, 136, 0.55); }
+  .p-panel.p2 { border-color: rgba(16, 185, 129, 0.55); text-align: right; }
+
+  .p-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 900;
+    margin-bottom: 3px;
+    white-space: nowrap;
+  }
+  .p2 .p-head { flex-direction: row-reverse; }
+  .p1 .p-name { color: #ff85c0; text-shadow: 0 0 10px rgba(255, 46, 136, 0.65); }
+  .p2 .p-name { color: #6ee7b7; text-shadow: 0 0 10px rgba(16, 185, 129, 0.65); }
+  .p-hpnum { font-size: 10px; color: #f1f5f9; font-variant-numeric: tabular-nums; }
+
+  .bar-track {
+    position: relative;
+    width: 100%;
+    height: 11px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 3px;
+    transform: skewX(-12deg);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .p2 .bar-track { transform: skewX(12deg); }
+  .bar-track.ki { height: 5px; margin-bottom: 4px; border-radius: 999px; }
+  .bar-ghost {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    background: rgba(254, 240, 138, 0.72);
+    transition: width 0.45s ease-out;
+  }
+  .p1 .bar-ghost { left: 0; }
+  .p2 .bar-ghost { right: 0; }
+  .bar-fill { position: relative; height: 100%; width: 100%; transition: width 0.08s linear; }
+  .p2 .bar-fill { margin-left: auto; }
+  #p1Hp { background: linear-gradient(90deg, #831843, #ff2e88, #ff99cc); }
+  #p1Ki { background: linear-gradient(90deg, #db2777, #fde047); }
+  #p2Hp { background: linear-gradient(270deg, #064e3b, #10b981, #a7f3d0); }
+  #p2Ki { background: linear-gradient(270deg, #0f766e, #7dd3fc); }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-bottom: 3px;
+  }
+  .p2 .chip-row { justify-content: flex-end; }
+  .chip {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(12, 18, 32, 0.9);
+    color: #cbd5e1;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 999px;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .chip.active-b0 { background: #475569; color: #fff; border-color: #e2e8f0; }
+  .chip.active-b1 { background: #ff2e88; color: #fff; border-color: #fbcfe8; }
+  .chip.active-b2 { background: #b91c1c; color: #fef2f2; border-color: #ff2e88; }
+  .chip.active-ally { background: #7e22ce; color: #fff; border-color: #f0abfc; }
+  .chip.active-f0 { background: #e2e8f0; color: #0f172a; border-color: #fff; }
+  .chip.active-f1 { background: #10b981; color: #052e16; border-color: #a7f3d0; }
+  .chip.active-f2 { background: #38bdf8; color: #082f49; border-color: #e0f2fe; }
+  .chip.active-f3 { background: #fbbf24; color: #451a03; border-color: #fef3c7; }
+
+  .stat-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    font-size: 9px;
+    font-weight: 800;
+  }
+  .p2 .stat-badges { justify-content: flex-end; }
+  .badge { padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); color: #f1f5f9; }
+  .badge.pink { background: rgba(255, 46, 136, 0.32); color: #fbcfe8; border: 1px solid #ff5ca8; }
+  .badge.purple { background: rgba(147, 51, 234, 0.36); color: #f3e8ff; border: 1px solid #c084fc; }
+  .badge.jade { background: rgba(16, 185, 129, 0.3); color: #a7f3d0; border: 1px solid #34d399; }
+  .badge.gold { background: rgba(245, 158, 11, 0.32); color: #fef3c7; border: 1px solid #fbbf24; }
+  .badge.red { background: rgba(220, 38, 38, 0.4); color: #fecaca; border: 1px solid #ef4444; }
+
+  #centerCol { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  #roundBox {
+    background: var(--glass);
+    border: 1px solid rgba(251, 191, 36, 0.5);
+    border-radius: 12px;
+    padding: 4px 12px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  #timerText { font-size: 16px; font-weight: 900; color: #fde68a; line-height: 1.05; }
+  #winPips { font-size: 9px; color: var(--gold); }
+  .util-row { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
+  .util-btn {
+    border: 1px solid var(--border);
+    background: var(--glass);
+    color: #e2e8f0;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 6px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .util-btn.active { border-color: var(--gold); color: var(--gold); }
+
+  #comboBox {
+    position: fixed;
+    top: 124px;
+    left: 16px;
+    z-index: 22;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  #comboBox.show { opacity: 1; transform: scale(1); }
+  #comboNum { font-size: 28px; font-weight: 900; color: #fde047; text-shadow: 0 0 16px rgba(251, 191, 36, 0.8), 0 3px 0 #000; line-height: 1; }
+  #comboLbl { font-size: 9px; font-weight: 900; letter-spacing: 0.14em; color: #ff99cc; }
+
+  #cutinBanner {
+    position: fixed;
+    top: 32%;
+    left: 50%;
+    transform: translate(-50%, -50%) skewX(-10deg) scale(0.85);
+    z-index: 30;
+    pointer-events: none;
+    padding: 9px 26px;
+    border-radius: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.72);
+  }
+  #cutinBanner.show { opacity: 1; transform: translate(-50%, -50%) skewX(-10deg) scale(1); }
+  #cutinKanji { font-size: 24px; font-weight: 900; letter-spacing: 0.14em; }
+  #cutinTitle { font-size: 13px; font-weight: 900; white-space: nowrap; }
+
+  #dockWrap {
+    position: fixed;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 97vw;
+    z-index: 25;
+    display: flex;
+    gap: 5px;
+    padding: 5px 7px;
+    border-radius: 14px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  }
+  #dockWrap::-webkit-scrollbar { display: none; }
+  .sk-btn {
+    position: relative;
+    flex-shrink: 0;
+    min-width: 66px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(14, 21, 38, 0.92);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    overflow: hidden;
+  }
+  .sk-btn.ult { border-color: rgba(251, 191, 36, 0.7); background: rgba(68, 36, 8, 0.82); }
+  .sk-btn .sk-k { position: absolute; top: 2px; right: 3px; font-size: 8px; font-weight: 900; color: var(--gold); }
+  .sk-btn .sk-n { font-size: 10px; font-weight: 800; white-space: nowrap; }
+  .sk-btn .sk-s { font-size: 8px; color: #94a3b8; white-space: nowrap; }
+  .sk-btn .sk-cd {
+    position: absolute;
+    inset: 0;
+    background: rgba(2, 6, 16, 0.8);
+    color: #fde68a;
+    font-size: 11px;
+    font-weight: 900;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .sk-btn.on-cd .sk-cd { display: flex; }
+
+  #touchNav {
+    position: fixed;
+    bottom: 66px;
+    left: 10px;
+    right: 10px;
+    display: none;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 24;
+  }
+  .tn-group { display: flex; gap: 7px; pointer-events: auto; }
+  .tn-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.38);
+    background: rgba(8, 14, 24, 0.78);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tn-btn.atk { border-color: rgba(251, 191, 36, 0.75); color: #fde047; }
+
+  /* HIGH PRIORITY MODALS — GUARANTEED CLICKABLE */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    background: rgba(4, 7, 15, 0.62);
+    pointer-events: auto !important;
+    touch-action: manipulation;
+  }
+  .card {
+    position: relative;
+    z-index: 1000;
+    width: min(94vw, 600px);
+    background: rgba(7, 11, 22, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 20px;
+    padding: 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 22px 56px rgba(0, 0, 0, 0.78);
+    pointer-events: auto !important;
+  }
+  .title-main { font-size: clamp(20px, 4.8vw, 31px); font-weight: 900; line-height: 1.15; }
+  .t-pink { color: #ff5ca8; text-shadow: 0 0 18px rgba(255, 46, 136, 0.5); }
+  .t-jade { color: #34d399; text-shadow: 0 0 18px rgba(16, 185, 129, 0.5); }
+  .menu-sub { font-size: 12px; color: #cbd5e1; line-height: 1.48; }
+  .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mode-btn {
+    position: relative;
+    z-index: 1001;
+    border: 1.5px solid var(--border);
+    background: rgba(15, 23, 42, 0.92);
+    color: #fff;
+    border-radius: 12px;
+    padding: 13px 10px;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+  }
+  .mode-btn:active { transform: scale(0.96); }
+  .mode-btn.pink { border-color: rgba(255, 46, 136, 0.8); }
+  .mode-btn.jade { border-color: rgba(16, 185, 129, 0.8); }
+  .mode-btn.gold { border-color: rgba(251, 191, 36, 0.8); }
+  .opt-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .opt-btn {
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+  }
+  .opt-btn.active { background: rgba(251, 191, 36, 0.25); border-color: var(--gold); color: #fef3c7; }
+  .legend {
+    font-size: 10.5px;
+    color: #94a3b8;
+    line-height: 1.48;
+    background: rgba(0, 0, 0, 0.36);
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+
+  @media (max-width: 780px), (pointer: coarse) {
+    #touchNav { display: flex; }
+    #hud { padding: 5px 5px 0; gap: 4px; }
+    .p-panel { padding: 4px 6px; }
+    .p-head { font-size: 9px; }
+    .chip { font-size: 8px; padding: 1px 4px; }
+    .badge { font-size: 8px; }
+    .mode-grid { grid-template-columns: 1fr; }
+    .sk-btn { min-width: 56px; padding: 4px 6px; }
+  }
+</style>
+</head>
+<body>
+<div id="gameStage">
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="hud">
+    <div class="p-panel p1">
+      <div class="p-head">
+        <span class="p-name">GOKU BLACK</span>
+        <span class="p-hpnum" id="p1HpText">1000/1000</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-ghost" id="p1Ghost"></div>
+        <div class="bar-fill" id="p1Hp"></div>
+      </div>
+      <div class="bar-track ki"><div class="bar-fill" id="p1Ki"></div></div>
+      <div class="chip-row" id="p1FormChips"></div>
+      <div class="chip-row" id="p1AllyChips"></div>
+      <div class="stat-badges" id="p1Badges"></div>
+    </div>
+
+    <div id="centerCol">
+      <div id="roundBox">
+        <div id="roundText">HIỆP 1</div>
+        <div id="timerText">99</div>
+        <div id="winPips">○ ○ | ○ ○</div>
+      </div>
+      <div class="util-row">
+        <button class="util-btn" id="btnPause" type="button" onclick="window.GB_UI && window.GB_UI.pause()">⏸</button>
+        <button class="util-btn" id="btnHide" type="button" onclick="window.GB_UI && window.GB_UI.hideHud()">👁</button>
+        <button class="util-btn active" id="btnMute" type="button" onclick="window.GB_UI && window.GB_UI.mute()">🔊</button>
+        <button class="util-btn" id="btnInfHud" type="button" onclick="window.GB_UI && window.GB_UI.toggleInf()">∞</button>
+        <button class="util-btn" id="btnMenu" type="button" onclick="window.GB_UI && window.GB_UI.menu()">🏠</button>
+      </div>
+    </div>
+
+    <div class="p-panel p2">
+      <div class="p-head">
+        <span class="p-name">PHƯƠNG NGUYÊN 方源</span>
+        <span class="p-hpnum" id="p2HpText">1000/1000</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-ghost" id="p2Ghost"></div>
+        <div class="bar-fill" id="p2Hp"></div>
+      </div>
+      <div class="bar-track ki"><div class="bar-fill" id="p2Ki"></div></div>
+      <div class="chip-row" id="p2FormChips"></div>
+      <div class="stat-badges" id="p2Badges"></div>
+    </div>
+  </div>
+
+  <button id="showHudPill" type="button" onclick="document.body.classList.remove('hide-hud')">👁 Hiện HUD (H)</button>
+
+  <div id="comboBox">
+    <div id="comboNum">2x</div>
+    <div id="comboLbl">COMBO</div>
+  </div>
+
+  <div id="cutinBanner">
+    <div id="cutinKanji"></div>
+    <div id="cutinTitle"></div>
+  </div>
+
+  <div id="touchNav">
+    <div class="tn-group">
+      <button class="tn-btn" id="tnLeft" type="button">◀</button>
+      <button class="tn-btn" id="tnRight" type="button">▶</button>
+      <button class="tn-btn" id="tnDash" type="button">»</button>
+    </div>
+    <div class="tn-group">
+      <button class="tn-btn" id="tnGuard" type="button">🛡</button>
+      <button class="tn-btn atk" id="tnAtk" type="button">⚔</button>
+      <button class="tn-btn" id="tnJump" type="button">▲</button>
+    </div>
+  </div>
+
+  <div id="dockWrap"></div>
+
+  <!-- START MENU OVERLAY -->
+  <div class="modal" id="menuModal">
+    <div class="card">
+      <div class="title-main"><span class="t-pink">GOKU BLACK</span> vs <span class="t-jade">PHƯƠNG NGUYÊN 方源</span></div>
+      <div class="menu-sub">Đấu trường giao thoa Trái Đất Tương Lai &amp; Nghịch Lưu Hà thủy mặc. Đầy đủ <b>7 Sát Chiêu + Xuân Thu Thiền + 4 Biến Hóa</b> của Phương Nguyên đối đầu <b>SS Rosé / SS4 Rosé + Phân Thân + Triệu Hồi Dị Giới</b> của Goku Black.</div>
+      <div class="mode-grid">
+        <button class="mode-btn jade" id="startFang" type="button" onclick="window.GB_UI && window.GB_UI.start('fang')">Chơi Phương Nguyên</button>
+        <button class="mode-btn pink" id="startBlack" type="button" onclick="window.GB_UI && window.GB_UI.start('black')">Chơi Goku Black</button>
+        <button class="mode-btn gold" id="startAi" type="button" onclick="window.GB_UI && window.GB_UI.start('ai')">AI vs AI (Xem Trận)</button>
+      </div>
+      <div class="opt-row">
+        <button class="opt-btn" id="optFormat" type="button" onclick="window.GB_UI && window.GB_UI.toggleFormat()">Thể thức: Bo3</button>
+        <button class="opt-btn" id="optDiff" type="button" onclick="window.GB_UI && window.GB_UI.toggleDiff()">AI: Vừa</button>
+        <button class="opt-btn" id="optInf" type="button" onclick="window.GB_UI && window.GB_UI.toggleInf()">∞ Năng lượng: Tắt</button>
+      </div>
+      <div class="legend">A/D hoặc ◄/► di chuyển • W/▲ nhảy đôi • Shift lướt • J/Space đánh cận chiến • K/S/▼ đỡ đòn • 1–7 sát chiêu • R tuyệt chiêu / Xuân Thu Thiền • T đổi dạng • P tạm dừng • H ẩn HUD</div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="pauseModal">
+    <div class="card">
+      <div class="title-main">TẠM DỪNG</div>
+      <div class="opt-row">
+        <button class="mode-btn jade" id="btnResume" type="button" onclick="window.GB_UI && window.GB_UI.resume()">Tiếp tục (P)</button>
+        <button class="mode-btn pink" id="btnRestart" type="button" onclick="window.GB_UI && window.GB_UI.restart()">Đánh lại</button>
+        <button class="mode-btn gold" id="btnPauseMenu" type="button" onclick="window.GB_UI && window.GB_UI.menu()">Menu chính</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="endModal">
+    <div class="card">
+      <div class="title-main" id="endTitle">CHIẾN THẮNG</div>
+      <div class="menu-sub" id="endSub"></div>
+      <div class="opt-row">
+        <button class="mode-btn gold" id="btnRematch" type="button" onclick="window.GB_UI && window.GB_UI.restart()">Tái đấu</button>
+        <button class="mode-btn pink" id="btnEndMenu" type="button" onclick="window.GB_UI && window.GB_UI.menu()">Menu chính</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  function boot() {
+    var canvas = document.getElementById("gameCanvas");
+    var ctx = canvas.getContext("2d");
+
+    var dom = {
+      p1Hp: document.getElementById("p1Hp"),
+      p1Ghost: document.getElementById("p1Ghost"),
+      p1Ki: document.getElementById("p1Ki"),
+      p1HpText: document.getElementById("p1HpText"),
+      p1FormChips: document.getElementById("p1FormChips"),
+      p1AllyChips: document.getElementById("p1AllyChips"),
+      p1Badges: document.getElementById("p1Badges"),
+      p2Hp: document.getElementById("p2Hp"),
+      p2Ghost: document.getElementById("p2Ghost"),
+      p2Ki: document.getElementById("p2Ki"),
+      p2HpText: document.getElementById("p2HpText"),
+      p2FormChips: document.getElementById("p2FormChips"),
+      p2Badges: document.getElementById("p2Badges"),
+      roundText: document.getElementById("roundText"),
+      timerText: document.getElementById("timerText"),
+      winPips: document.getElementById("winPips"),
+      comboBox: document.getElementById("comboBox"),
+      comboNum: document.getElementById("comboNum"),
+      cutinBanner: document.getElementById("cutinBanner"),
+      cutinKanji: document.getElementById("cutinKanji"),
+      cutinTitle: document.getElementById("cutinTitle"),
+      dockWrap: document.getElementById("dockWrap"),
+      menuModal: document.getElementById("menuModal"),
+      pauseModal: document.getElementById("pauseModal"),
+      endModal: document.getElementById("endModal"),
+      endTitle: document.getElementById("endTitle"),
+      endSub: document.getElementById("endSub"),
+      optFormat: document.getElementById("optFormat"),
+      optDiff: document.getElementById("optDiff"),
+      optInf: document.getElementById("optInf"),
+      btnMute: document.getElementById("btnMute"),
+      btnInfHud: document.getElementById("btnInfHud")
+    };
+
+    var MAX_HP = 1000;
+    var MAX_KI = 100;
+    var GRAVITY = 1580;
+
+    var BLACK_FORMS = [
+      { id: 0, label: "Thường", kanji: "黒", title: "GOKU BLACK", cls: "active-b0", bg: "linear-gradient(90deg, #0f172a, #334155)", dmgMult: 1.0 },
+      { id: 1, label: "SS Rosé", kanji: "桃", title: "SUPER SAIYAN ROSÉ", cls: "active-b1", bg: "linear-gradient(90deg, #500724, #ff2e88)", dmgMult: 1.25 },
+      { id: 2, label: "SS4 Rosé", kanji: "超四", title: "SUPER SAIYAN 4 ROSÉ", cls: "active-b2", bg: "linear-gradient(90deg, #450a0a, #be123c, #450a0a)", dmgMult: 1.5 }
+    ];
+
+    var FANG_FORMS = [
+      { id: 0, label: "Chí Tôn", kanji: "至尊", title: "CHÍ TÔN TIÊN THỂ", cls: "active-f0", bg: "linear-gradient(90deg, #0f172a, #334155)", dmgMult: 0.9, defMult: 1.0 },
+      { id: 1, label: "Lục Tí", kanji: "六臂", title: "LỤC TÍ THIÊN THI VƯƠNG", cls: "active-f1", bg: "linear-gradient(90deg, #022c22, #059669)", dmgMult: 1.12, defMult: 0.8 },
+      { id: 2, label: "Kiếm Long", kanji: "剑龙", title: "THÁI CỔ KIẾM LONG BIẾN", cls: "active-f2", bg: "linear-gradient(90deg, #082f49, #0284c7)", dmgMult: 1.18, defMult: 0.9 },
+      { id: 3, label: "Luyện Thiên", kanji: "炼天", title: "LUYỆN THIÊN MA TÔN", cls: "active-f3", bg: "linear-gradient(90deg, #451a03, #d97706)", dmgMult: 1.28, defMult: 0.78 }
+    ];
+
+    var ALLY_LIST = [
+      { id: "random", label: "Ngẫu nhiên", name: "Ngẫu nhiên", color: "#f472b6", hp: 155 },
+      { id: "zamasu", label: "Zamasu", name: "Zamasu", kanji: "異界", title: "ZAMASU TƯƠNG LAI", color: "#2dd4bf", hp: 150 },
+      { id: "crimson", label: "Mặt Nạ Đỏ", name: "Mặt Nạ Đỏ", kanji: "仮面の黒", title: "GOKU BLACK MẶT NẠ ĐỎ", color: "#ff2e88", hp: 175 },
+      { id: "vegeta", label: "Vegeta Black", name: "Vegeta Black", kanji: "王子黒", title: "VEGETA BLACK DỊ GIỚI", color: "#c084fc", hp: 165 },
+      { id: "gohan", label: "Gohan Black", name: "Gohan Black", kanji: "悟飯黒", title: "GOHAN BLACK DỊ GIỚI", color: "#fb7185", hp: 160 },
+      { id: "fused", label: "Hợp Thể", name: "Hợp Thể", kanji: "合体", title: "HỢP THỂ ZAMASU THẦN QUANG", color: "#fde047", hp: 240 }
+    ];
+
+    var BLACK_SKILLS = [
+      { k: "1", name: "Đạn Khí", sub: "Hắc Ám", cost: 14, idx: 0, ult: false },
+      { k: "2", name: "Thần Phạt", sub: "Liên Trảm", cost: 20, idx: 1, ult: false },
+      { k: "3", name: "Lưỡi Hái", sub: "Bi Thương", cost: 24, idx: 2, ult: false },
+      { k: "4", name: "Phân Thân", sub: "Hư Không", cost: 26, idx: 3, ult: false },
+      { k: "5", name: "Dị Giới", sub: "Triệu Hồi", cost: 28, idx: 4, ult: false },
+      { k: "6", name: "Kamehameha", sub: "Đồng Bộ", cost: 30, idx: 5, ult: true },
+      { k: "R", name: "Bạo Khí", sub: "Biến Hình", cost: 0, idx: 7, ult: true }
+    ];
+
+    var FANG_SKILLS = [
+      { k: "1", name: "Vạn Ngã", sub: "Vạn Giao", cost: 18, idx: 0, ult: false },
+      { k: "2", name: "Nghịch Lưu", sub: "Hộ Thân Ấn", cost: 20, idx: 1, ult: false },
+      { k: "3", name: "Vô Tướng", sub: "Thủ Hút Ki", cost: 16, idx: 2, ult: false },
+      { k: "4", name: "Ngũ Chỉ", sub: "Quyền Tâm", cost: 22, idx: 3, ult: false },
+      { k: "5", name: "Đãng Hồn", sub: "Lạc Phách", cost: 24, idx: 4, ult: false },
+      { k: "6", name: "Khí Hải", sub: "Vô Lượng", cost: 22, idx: 5, ult: false },
+      { k: "7", name: "Diêm Đế", sub: "Ma Tôn", cost: 26, idx: 6, ult: false },
+      { k: "R", name: "Xuân Thu", sub: "Tua 4s", cost: 0, idx: 7, ult: true }
+    ];
+
+    var state = {
+      w: 1280,
+      h: 720,
+      dpr: 1,
+      groundY: 576,
+      phase: "menu",
+      mode: "fang",
+      bo3: true,
+      diff: 1,
+      infKi: false,
+      muted: false,
+      paused: false,
+      round: 1,
+      roundTimer: 99,
+      p1Wins: 0,
+      p2Wins: 0,
+      time: 0,
+      hitstop: 0,
+      shake: 0,
+      flash: 0,
+      flashColor: "#ffffff",
+      speedLines: 0,
+      rewindFx: 0,
+      lightningTimer: 3.5,
+      lightningFlash: 0,
+      cutinTimer: 0,
+      roundEndTimer: 0,
+      combo: 0,
+      comboTimer: 0
+    };
+
+    var keys = { left: false, right: false, down: false };
+    var audioCtx = null;
+
+    var projectiles = [];
+    var beams = [];
+    var particles = [];
+    var floatTexts = [];
+    var calligraphy = [];
+    var rifts = [];
+    var slashWaves = [];
+    var shockwaves = [];
+    var afterimages = [];
+    var blackClones = [];
+    var dimAllies = [];
+    var fangClones = [];
+    var soulMountains = [];
+    var spectralHands = [];
+    var ghostFlames = [];
+    var skyBolts = [];
+    var splashes = [];
+    var ambientEmbers = [];
+    var ambientPetals = [];
+    var dockButtons = [];
+
+    function initAudio() {
+      try {
+        if (audioCtx) {
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(function () {});
+          }
+          return;
+        }
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      } catch (e) {}
+    }
+
+    function playTone(freqStart, freqEnd, dur, type, vol) {
+      if (state.muted || !audioCtx) return;
+      try {
+        var now = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = type || "triangle";
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(24, freqEnd), now + dur);
+        g.gain.setValueAtTime(vol || 0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      } catch (e) {}
+    }
+
+    function playRewindSound() {
+      for (var i = 0; i < 6; i++) {
+        (function (step) {
+          setTimeout(function () {
+            playTone(540 + step * 110, 820 + step * 90, 0.09, "sine", 0.09);
+          }, step * 70);
+        })(i);
+      }
+    }
+
+    function createFighter(id, x, facing) {
+      return {
+        id: id,
+        x: x,
+        y: state.groundY,
+        vx: 0,
+        vy: 0,
+        facing: facing,
+        hp: MAX_HP,
+        ki: MAX_KI,
+        form: 0,
+        selectedAlly: "random",
+        jumps: 0,
+        guard: false,
+        dashTimer: 0,
+        shieldTimer: 0,
+        emperorTimer: 0,
+        stunTimer: 0,
+        hitFlash: 0,
+        atkTimer: 0,
+        atkStep: 0,
+        invuln: 0,
+        cds: [0, 0, 0, 0, 0, 0, 0, 0],
+        maxCds: id === "black"
+          ? [2.0, 4.0, 5.2, 7.2, 7.0, 8.0, 0, 6.0]
+          : [5.0, 5.8, 4.8, 4.8, 7.2, 6.8, 9.5, 16.0],
+        aiCd: 0.65,
+        history: [],
+        histAccum: 0
+      };
+    }
+
+    var p1 = createFighter("black", 280, 1);
+    var p2 = createFighter("fang", 980, -1);
+
+    function resize() {
+      state.w = window.innerWidth;
+      state.h = window.innerHeight;
+      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.groundY = Math.floor(state.h * 0.8);
+      canvas.width = Math.floor(state.w * state.dpr);
+      canvas.height = Math.floor(state.h * state.dpr);
+      canvas.style.width = state.w + "px";
+      canvas.style.height = state.h + "px";
+      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      if (p1.y > state.groundY) p1.y = state.groundY;
+      if (p2.y > state.groundY) p2.y = state.groundY;
+    }
+
+    function initAmbience() {
+      ambientEmbers.length = 0;
+      ambientPetals.length = 0;
+      var i;
+      for (i = 0; i < 38; i++) {
+        ambientEmbers.push({
+          x: Math.random() * state.w * 0.54,
+          y: Math.random() * state.groundY,
+          s: 16 + Math.random() * 38,
+          r: 1.2 + Math.random() * 2.4
+        });
+      }
+      for (i = 0; i < 28; i++) {
+        ambientPetals.push({
+          x: state.w * 0.46 + Math.random() * state.w * 0.54,
+          y: Math.random() * state.groundY,
+          vx: -18 - Math.random() * 24,
+          vy: 14 + Math.random() * 20,
+          r: 2 + Math.random() * 2.8,
+          rot: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function spawnParticles(x, y, count, color, speed, size, life) {
+      for (var i = 0; i < count; i++) {
+        var a = Math.random() * Math.PI * 2;
+        var sp = speed * (0.25 + Math.random() * 0.75);
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          color: i % 4 === 0 ? "#ffffff" : color,
+          r: 1.4 + Math.random() * size,
+          life: 0,
+          maxLife: life * (0.55 + Math.random() * 0.5)
+        });
+      }
+    }
+
+    function spawnSplash(x, color) {
+      splashes.push({ x: x, y: state.groundY, color: color, life: 0, maxLife: 0.42 });
+    }
+
+    function addFloatText(x, y, txt, color, big) {
+      floatTexts.push({ x: x, y: y, txt: txt, color: color, big: Boolean(big), life: 0, maxLife: 0.85 });
+    }
+
+    function addCalligraphy(x, y, ch, color) {
+      calligraphy.push({ x: x, y: y, ch: ch, color: color, life: 0, maxLife: 1.1 });
+    }
+
+    function showCutin(kanji, title, bg) {
+      dom.cutinKanji.textContent = kanji;
+      dom.cutinTitle.textContent = title;
+      dom.cutinBanner.style.background = bg || "#1e293b";
+      dom.cutinBanner.classList.add("show");
+      state.cutinTimer = 1.15;
+    }
+
+    function setBlackForm(idx, silent) {
+      if (idx < 0 || idx > 2) return;
+      p1.form = idx;
+      var f = BLACK_FORMS[idx];
+      if (!silent) {
+        playTone(idx === 2 ? 105 : 260, idx === 2 ? 42 : 520, 0.38, "sawtooth", 0.12);
+        state.flash = 0.28;
+        state.flashColor = idx === 2 ? "#dc2626" : "#ff2e88";
+        state.shake = Math.max(state.shake, idx === 2 ? 16 : 9);
+        state.speedLines = idx === 2 ? 0.65 : 0.35;
+        spawnParticles(p1.x, p1.y - 62, 30, idx === 2 ? "#ef4444" : "#ff2e88", 350, 4.5, 0.62);
+        showCutin(f.kanji, f.title, f.bg);
+      }
+      refreshChips();
+    }
+
+    function setFangForm(idx, silent) {
+      if (idx < 0 || idx > 3) return;
+      p2.form = idx;
+      var f = FANG_FORMS[idx];
+      if (!silent) {
+        playTone(220, 560, 0.34, "triangle", 0.11);
+        state.flash = 0.24;
+        state.flashColor = idx === 3 ? "#fbbf24" : (idx === 2 ? "#38bdf8" : "#10b981");
+        state.shake = Math.max(state.shake, 10);
+        state.speedLines = 0.38;
+        spawnParticles(p2.x, p2.y - 62, 28, idx === 3 ? "#fbbf24" : "#34d399", 320, 4.5, 0.6);
+        addCalligraphy(p2.x, p2.y - 120, f.kanji.charAt(0), idx === 3 ? "#fde047" : "#6ee7b7");
+        showCutin(f.kanji, f.title, f.bg);
+      }
+      refreshChips();
+    }
+
+    function buildChips() {
+      dom.p1FormChips.innerHTML = "";
+      BLACK_FORMS.forEach(function (f) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.textContent = f.label;
+        b.addEventListener("click", function () { initAudio(); setBlackForm(f.id, false); });
+        dom.p1FormChips.appendChild(b);
+      });
+
+      dom.p1AllyChips.innerHTML = "";
+      ALLY_LIST.forEach(function (al) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.textContent = al.label;
+        b.dataset.ally = al.id;
+        b.addEventListener("click", function () { initAudio(); p1.selectedAlly = al.id; refreshChips(); });
+        dom.p1AllyChips.appendChild(b);
+      });
+
+      dom.p2FormChips.innerHTML = "";
+      FANG_FORMS.forEach(function (f) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.textContent = f.label;
+        b.addEventListener("click", function () { initAudio(); setFangForm(f.id, false); });
+        dom.p2FormChips.appendChild(b);
+      });
+      refreshChips();
+    }
+
+    function refreshChips() {
+      var bChips = dom.p1FormChips.children;
+      for (var i = 0; i < bChips.length; i++) {
+        bChips[i].className = "chip" + (i === p1.form ? " " + BLACK_FORMS[i].cls : "");
+      }
+      var aChips = dom.p1AllyChips.children;
+      for (var j = 0; j < aChips.length; j++) {
+        var isAct = aChips[j].dataset.ally === p1.selectedAlly;
+        aChips[j].className = "chip" + (isAct ? " active-ally" : "");
+      }
+      var fChips = dom.p2FormChips.children;
+      for (var k = 0; k < fChips.length; k++) {
+        fChips[k].className = "chip" + (k === p2.form ? " " + FANG_FORMS[k].cls : "");
+      }
+    }
+
+    function buildDock() {
+      dom.dockWrap.innerHTML = "";
+      dockButtons = [];
+      var list = state.mode === "black" ? BLACK_SKILLS : FANG_SKILLS;
+      var actor = state.mode === "black" ? p1 : p2;
+      list.forEach(function (sk) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sk-btn" + (sk.ult ? " ult" : "");
+        var spK = document.createElement("span");
+        spK.className = "sk-k";
+        spK.textContent = sk.k;
+        var spN = document.createElement("span");
+        spN.className = "sk-n";
+        spN.textContent = (actor.id === "fang" && sk.idx === 0 && p2.form === 2) ? "Vạn Giao" : sk.name;
+        var spS = document.createElement("span");
+        spS.className = "sk-s";
+        spS.textContent = sk.sub;
+        var spCd = document.createElement("div");
+        spCd.className = "sk-cd";
+        btn.appendChild(spK);
+        btn.appendChild(spN);
+        btn.appendChild(spS);
+        btn.appendChild(spCd);
+        btn.addEventListener("click", function () {
+          initAudio();
+          if (state.phase === "fight" && !state.paused && state.mode !== "ai") {
+            useSkill(actor, sk.idx);
+          }
+        });
+        dom.dockWrap.appendChild(btn);
+        dockButtons.push({ btn: btn, cdEl: spCd, nameEl: spN, idx: sk.idx });
+      });
+    }
+
+    function dealDamage(attacker, defender, rawDmg, knockX, knockY, heavy) {
+      if (defender.invuln > 0 || state.phase !== "fight") return;
+      var dmg = rawDmg;
+      if (attacker.id === "black") {
+        dmg *= BLACK_FORMS[attacker.form].dmgMult;
+        dmg *= FANG_FORMS[defender.form].defMult;
+        if (defender.emperorTimer > 0) dmg *= 0.72;
+      } else {
+        dmg *= FANG_FORMS[attacker.form].dmgMult;
+      }
+      if (defender.guard) dmg *= 0.3;
+      dmg = Math.max(1, Math.round(dmg));
+      defender.hp = Math.max(0, defender.hp - dmg);
+      defender.hitFlash = 0.14;
+      if (defender.id !== "fang" || defender.form !== 1 || heavy) {
+        defender.vx = knockX;
+        if (knockY < 0) defender.vy = knockY;
+      }
+      state.combo++;
+      state.comboTimer = 2.4;
+      addFloatText(defender.x, defender.y - 114, "-" + dmg, attacker.id === "black" ? "#ff99cc" : "#6ee7b7", heavy);
+      spawnParticles(defender.x, defender.y - 60, heavy ? 18 : 9, attacker.id === "black" ? "#ff2e88" : "#34d399", 260, 3.8, 0.44);
+      playTone(heavy ? 115 : 210, 44, heavy ? 0.2 : 0.1, "triangle", heavy ? 0.12 : 0.07);
+      if (heavy) {
+        state.hitstop = 0.042;
+        state.shake = Math.max(state.shake, 10);
+      }
+      if (defender.hp <= 0) handleRoundEnd(attacker.id);
+    }
+
+    function performMelee(f) {
+      if (f.stunTimer > 0 || f.atkTimer > 0.08 || state.phase !== "fight") return;
+      var foe = f.id === "black" ? p2 : p1;
+      f.atkTimer = 0.26;
+      f.atkStep = (f.atkStep + 1) % 3;
+      f.facing = foe.x >= f.x ? 1 : -1;
+      f.vx = f.facing * 260;
+      playTone(f.atkStep === 2 ? 180 : 320, 90, 0.12, "sawtooth", 0.07);
+      if (Math.abs(foe.x - f.x) < 118 && Math.abs(foe.y - f.y) < 95) {
+        dealDamage(f, foe, f.atkStep === 2 ? 32 : 20, f.facing * (f.atkStep === 2 ? 240 : 110), f.atkStep === 2 ? -120 : 0, f.atkStep === 2);
+      }
+      slashWaves.push({
+        owner: f.id,
+        x: f.x + f.facing * 42,
+        y: f.y - 56,
+        dir: f.facing,
+        color: f.id === "black" ? "#ff2e88" : (f.form === 2 ? "#7dd3fc" : "#34d399"),
+        life: 0,
+        maxLife: 0.24
+      });
+    }
+
+    function performDash(f) {
+      if (f.stunTimer > 0 || f.dashTimer > 0 || state.phase !== "fight") return;
+      var dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      if (dir === 0) dir = f.facing;
+      f.facing = dir;
+      f.dashTimer = 0.22;
+      f.invuln = 0.18;
+      f.vx = dir * 680;
+      spawnSplash(f.x, f.id === "black" ? "#ff2e88" : "#34d399");
+      afterimages.push({ x: f.x, y: f.y, facing: f.facing, id: f.id, color: f.id === "black" ? "#ff2e88" : "#34d399", life: 0, maxLife: 0.28 });
+      playTone(460, 140, 0.14, "sine", 0.07);
+    }
+
+    function spend(f, cost, cdIdx) {
+      if (f.cds[cdIdx] > 0) return false;
+      if (!state.infKi && f.ki < cost) return false;
+      if (!state.infKi) f.ki = Math.max(0, f.ki - cost);
+      f.cds[cdIdx] = f.maxCds[cdIdx];
+      return true;
+    }
+
+    function spawnBlackClones(count) {
+      var cap = p1.form === 2 ? 5 : (p1.form === 1 ? 4 : 3);
+      for (var i = 0; i < count; i++) {
+        if (blackClones.length >= cap) blackClones.shift();
+        var rx = Math.max(48, Math.min(state.w - 48, p1.x + p1.facing * (48 + i * 38)));
+        rifts.push({ x: rx, y: p1.y - 64, color: "#ff2e88", life: 0, maxLife: 1.5 });
+        blackClones.push({
+          x: rx,
+          y: state.groundY,
+          facing: p1.facing,
+          form: p1.form,
+          hp: p1.form === 2 ? 125 : (p1.form === 1 ? 95 : 75),
+          maxHp: p1.form === 2 ? 125 : (p1.form === 1 ? 95 : 75),
+          life: 0,
+          maxLife: 16,
+          atkTimer: 0,
+          aiCd: 0.4 + Math.random() * 0.5,
+          hitFlash: 0
+        });
+      }
+      playTone(1080, 240, 0.28, "sawtooth", 0.09);
+    }
+
+    function spawnDimAlly() {
+      var pick = p1.selectedAlly;
+      if (pick === "random") {
+        pick = ALLY_LIST[1 + Math.floor(Math.random() * (ALLY_LIST.length - 1))].id;
+      }
+      var def = ALLY_LIST[1];
+      for (var i = 1; i < ALLY_LIST.length; i++) {
+        if (ALLY_LIST[i].id === pick) { def = ALLY_LIST[i]; break; }
+      }
+      var cap = p1.form === 2 ? 4 : 3;
+      if (dimAllies.length >= cap) dimAllies.shift();
+      var rx = Math.max(54, Math.min(state.w - 54, p1.x - p1.facing * (72 + Math.random() * 40)));
+      rifts.push({ x: rx, y: p1.y - 70, color: def.color, life: 0, maxLife: 1.8 });
+      dimAllies.push({
+        id: def.id,
+        name: def.name,
+        color: def.color,
+        x: rx,
+        y: state.groundY,
+        facing: p1.facing,
+        hp: def.hp,
+        maxHp: def.hp,
+        life: 0,
+        maxLife: 18,
+        atkTimer: 0,
+        aiCd: 0.5 + Math.random() * 0.4,
+        hitFlash: 0
+      });
+      state.flash = 0.24;
+      state.flashColor = def.color;
+      state.shake = Math.max(state.shake, 11);
+      playTone(880, 180, 0.34, "sawtooth", 0.1);
+      showCutin(def.kanji, def.title, "linear-gradient(90deg, #1e1b4b, #4c1d95)");
+    }
+
+    function useSkill(f, idx) {
+      if (f.stunTimer > 0 || state.phase !== "fight") return;
+      var foe = f.id === "black" ? p2 : p1;
+      f.facing = foe.x >= f.x ? 1 : -1;
+
+      if (f.id === "black") {
+        if (idx === 0) {
+          if (!spend(f, 14, 0)) return;
+          var shots = f.form === 2 ? 5 : (f.form === 1 ? 4 : 3);
+          playTone(640, 220, 0.14, "sawtooth", 0.08);
+          for (var i = 0; i < shots; i++) {
+            projectiles.push({
+              owner: "black",
+              x: f.x + f.facing * 32,
+              y: f.y - 60 + (i - (shots - 1) * 0.5) * 14,
+              vx: f.facing * (f.form === 2 ? 840 : 740),
+              vy: (i - (shots - 1) * 0.5) * 32,
+              dmg: f.form === 2 ? 30 : 24,
+              r: f.form === 2 ? 10 : 8,
+              color: "#ff2e88",
+              life: 0,
+              maxLife: 1.5
+            });
+          }
+        } else if (idx === 1) {
+          if (!spend(f, 20, 1)) return;
+          f.atkTimer = 0.35;
+          afterimages.push({ x: f.x, y: f.y, facing: f.facing, id: "black", color: "#ff2e88", life: 0, maxLife: 0.32 });
+          f.x = Math.max(46, Math.min(state.w - 46, f.x + f.facing * 185));
+          slashWaves.push({ owner: "black", x: f.x + f.facing * 45, y: f.y - 56, dir: f.facing, color: "#ff2e88", life: 0, maxLife: 0.34 });
+          showCutin("神罰", "THẦN PHẠT LIÊN TRẢM", "linear-gradient(90deg, #4c0519, #be123c)");
+          state.speedLines = 0.32;
+          if (Math.abs(foe.x - f.x) < 170) dealDamage(f, foe, 68, f.facing * 260, -120, true);
+        } else if (idx === 2) {
+          if (!spend(f, 24, 2)) return;
+          f.atkTimer = 0.4;
+          rifts.push({ x: f.x + f.facing * 125, y: f.y - 62, color: "#c084fc", life: 0, maxLife: 1.7 });
+          slashWaves.push({ owner: "black", x: f.x + f.facing * 110, y: f.y - 62, dir: f.facing, color: "#f43f5e", life: 0, maxLife: 0.42 });
+          showCutin("悲哀", "LƯỠI HÁI BI THƯƠNG", "linear-gradient(90deg, #3b0764, #db2777)");
+          if (Math.abs(foe.x - f.x) < 235) dealDamage(f, foe, 88, f.facing * 320, -160, true);
+        } else if (idx === 3) {
+          if (!spend(f, 26, 3)) return;
+          var cnt = f.form === 2 ? 4 : (f.form === 1 ? 3 : 2);
+          showCutin("分身", f.form === 2 ? "PHÂN THÂN HƯ KHÔNG • SS4" : "PHÂN THÂN HƯ KHÔNG", "linear-gradient(90deg, #4a044e, #ff2e88)");
+          spawnBlackClones(cnt);
+        } else if (idx === 4) {
+          if (!spend(f, 28, 4)) return;
+          spawnDimAlly();
+        } else if (idx === 5) {
+          if (!spend(f, 30, 5)) return;
+          playTone(f.form === 2 ? 150 : 280, 88, 0.72, "sawtooth", 0.14);
+          state.speedLines = 0.85;
+          showCutin(f.form === 2 ? "超四" : "桃", f.form === 2 ? "SS4 ROSÉ KAMEHAMEHA" : "ROSÉ KAMEHAMEHA", "linear-gradient(90deg, #701a75, #ff2e88)");
+          beams.push({ owner: "black", x: f.x + f.facing * 34, y: f.y - 56, dir: f.facing, reflected: false, giant: f.form === 2, mini: false, life: 0, maxLife: 1.2, tick: 0 });
+          blackClones.slice(0, 3).forEach(function (cl) {
+            beams.push({ owner: "black", x: cl.x + cl.facing * 24, y: cl.y - 50, dir: cl.facing, reflected: false, giant: false, mini: true, life: 0, maxLife: 0.88, tick: 0 });
+          });
+          dimAllies.forEach(function (al) {
+            beams.push({ owner: "black", x: al.x + al.facing * 26, y: al.y - 52, dir: al.facing, reflected: false, giant: al.id === "fused", mini: al.id !== "fused", life: 0, maxLife: 0.92, tick: 0 });
+          });
+          state.shake = Math.max(state.shake, 15);
+        } else if (idx === 7) {
+          if (!spend(f, 0, 7)) return;
+          if (f.form < 2) {
+            setBlackForm(f.form + 1, false);
+          } else {
+            f.ki = MAX_KI;
+            spawnBlackClones(2);
+            showCutin("極限", "CỰC HẠN BẠO KHÍ • SS4", "linear-gradient(90deg, #7f1d1d, #ff2e88)");
+            state.shake = 16;
+            state.flash = 0.3;
+            state.flashColor = "#ff2e88";
+          }
+        }
+      } else if (f.id === "fang") {
+        if (idx === 0) {
+          if (!spend(f, 18, 0)) return;
+          var isDrag = f.form === 2;
+          var count = isDrag ? 4 : 3;
+          addCalligraphy(f.x, f.y - 108, isDrag ? "蛟" : "万", isDrag ? "#7dd3fc" : "#34d399");
+          showCutin(isDrag ? "万蛟" : "万我", isDrag ? "VẠN GIAO" : "VẠN NGÃ", isDrag ? "linear-gradient(90deg, #0c4a6e, #38bdf8)" : "linear-gradient(90deg, #022c22, #10b981)");
+          for (var c = 0; c < count; c++) {
+            if (fangClones.length >= 6) fangClones.shift();
+            fangClones.push({
+              x: Math.max(46, Math.min(state.w - 46, f.x + f.facing * (42 + c * 32))),
+              y: isDrag ? state.groundY - 62 - c * 14 : state.groundY,
+              facing: f.facing,
+              dragon: isDrag,
+              life: 0,
+              maxLife: 11,
+              aiCd: 0.45 + c * 0.2
+            });
+          }
+          playTone(420, 180, 0.24, "triangle", 0.09);
+        } else if (idx === 1) {
+          if (!spend(f, 20, 1)) return;
+          f.shieldTimer = 3.2;
+          addCalligraphy(f.x, f.y - 110, "坚持", "#6ee7b7");
+          showCutin("坚持", "NGHỊCH LƯU HỘ THÂN ẤN", "linear-gradient(90deg, #064e3b, #10b981)");
+          playTone(580, 920, 0.28, "sine", 0.11);
+        } else if (idx === 2) {
+          if (!spend(f, 16, 2)) return;
+          var hCount = f.form === 3 ? 3 : 2;
+          for (var h = 0; h < hCount; h++) {
+            spectralHands.push({ x: f.x + f.facing * (42 + h * 26), y: f.y - 46 - (h - 0.5) * 16, vx: f.facing * 540, life: 0, maxLife: 0.95, done: false });
+          }
+          addCalligraphy(f.x, f.y - 108, "手", "#5eead4");
+          showCutin("无相", "VÔ TƯỚNG THỦ", "linear-gradient(90deg, #134e4a, #14b8a6)");
+          playTone(300, 720, 0.22, "triangle", 0.09);
+        } else if (idx === 3) {
+          if (!spend(f, 22, 3)) return;
+          addCalligraphy(f.x, f.y - 108, "剑", "#7dd3fc");
+          showCutin("五指", "NGŨ CHỈ QUYỀN TÂM KIẾM", "linear-gradient(90deg, #075985, #38bdf8)");
+          state.speedLines = 0.35;
+          for (var s = 0; s < 5; s++) {
+            projectiles.push({ owner: "fang", x: f.x + f.facing * 26, y: f.y - 34 - s * 11, vx: f.facing * 980, vy: 0, dmg: 20, r: 7, color: s % 2 === 0 ? "#7dd3fc" : "#fb7185", life: 0, maxLife: 1.35 });
+          }
+          playTone(1080, 480, 0.18, "sawtooth", 0.08);
+        } else if (idx === 4) {
+          if (!spend(f, 24, 4)) return;
+          soulMountains.push({ x: foe.x, y: state.groundY, life: 0, maxLife: 1.25 });
+          shockwaves.push({ owner: "fang", x: foe.x, y: state.groundY - 52, r: 22, maxR: 340, color: "#c084fc", life: 0, maxLife: 0.7 });
+          addCalligraphy(foe.x, state.groundY - 150, "魂", "#d8b4fe");
+          showCutin("荡魂", "ĐÃNG HỒN LẠC PHÁCH ẤN", "linear-gradient(90deg, #3b0764, #a855f7)");
+          playTone(185, 52, 0.52, "sawtooth", 0.13);
+          state.shake = Math.max(state.shake, 14);
+          if (Math.abs(foe.x - f.x) < 520) {
+            foe.stunTimer = 1.25;
+            dealDamage(f, foe, 68, -foe.facing * 240, -130, true);
+          }
+          for (var bc = blackClones.length - 1; bc >= 0; bc--) blackClones[bc].hp -= 160;
+          for (var da = dimAllies.length - 1; da >= 0; da--) dimAllies[da].hp -= 140;
+        } else if (idx === 5) {
+          if (!spend(f, 22, 5)) return;
+          shockwaves.push({ owner: "fang", x: f.x, y: f.y - 46, r: 24, maxR: 470, color: "#34d399", life: 0, maxLife: 0.65 });
+          addCalligraphy(f.x, f.y - 108, "气", "#a7f3d0");
+          for (var p = projectiles.length - 1; p >= 0; p--) {
+            if (projectiles[p].owner === "black") projectiles.splice(p, 1);
+          }
+          if (Math.abs(foe.x - f.x) < 420) dealDamage(f, foe, 54, f.facing * 420, -140, true);
+          showCutin("気海", "KHÍ HẢI VÔ LƯỢNG", "linear-gradient(90deg, #064e3b, #6ee7b7)");
+          playTone(250, 78, 0.42, "triangle", 0.12);
+        } else if (idx === 6) {
+          if (!spend(f, 26, 6)) return;
+          f.emperorTimer = 6.8;
+          addCalligraphy(f.x, f.y - 110, "阎", "#c084fc");
+          for (var g = 0; g < 4; g++) ghostFlames.push({ x: f.x + (g - 1.5) * 28, y: f.y - 84, life: 0, maxLife: 4.8 });
+          showCutin("阎帝", "DIÊM ĐẾ", "linear-gradient(90deg, #0f172a, #4c1d95)");
+          playTone(170, 440, 0.36, "sine", 0.11);
+        } else if (idx === 7) {
+          if (!spend(f, 0, 7)) return;
+          if (f.history.length > 0) {
+            var snap = f.history[0];
+            f.hp = Math.max(f.hp, snap.hp);
+            f.x = snap.x;
+            f.ki = MAX_KI;
+            for (var cd = 0; cd < 7; cd++) f.cds[cd] = 0;
+          } else {
+            f.hp = Math.min(MAX_HP, f.hp + 200);
+          }
+          state.rewindFx = 1.4;
+          state.flash = 0.36;
+          state.flashColor = "#fde68a";
+          addCalligraphy(f.x, f.y - 114, "逆", "#fde047");
+          showCutin("春秋蝉", "XUÂN THU THIỀN • TUA NGƯỢC 4s", "linear-gradient(90deg, #451a03, #d97706)");
+          playRewindSound();
+        }
+      }
+    }
+
+    function handleRoundEnd(winnerId) {
+      state.phase = "roundEnd";
+      state.roundEndTimer = 2.0;
+      if (winnerId === "black") state.p1Wins++;
+      else state.p2Wins++;
+      showCutin("勝", winnerId === "black" ? "GOKU BLACK THẮNG HIỆP!" : "PHƯƠNG NGUYÊN THẮNG HIỆP!", winnerId === "black" ? "linear-gradient(90deg, #500724, #ff2e88)" : "linear-gradient(90deg, #022c22, #10b981)");
+    }
+
+    function resetRound(fullMatch) {
+      if (fullMatch) { state.round = 1; state.p1Wins = 0; state.p2Wins = 0; }
+      else { state.round++; }
+      var keepBForm = fullMatch ? 0 : p1.form;
+      var keepFForm = fullMatch ? 0 : p2.form;
+      var keepAlly = p1.selectedAlly;
+      p1 = createFighter("black", state.w * 0.24, 1);
+      p2 = createFighter("fang", state.w * 0.76, -1);
+      p1.form = keepBForm;
+      p2.form = keepFForm;
+      p1.selectedAlly = keepAlly;
+      state.roundTimer = 99;
+      state.combo = 0;
+      state.comboTimer = 0;
+      projectiles.length = 0; beams.length = 0; particles.length = 0; calligraphy.length = 0;
+      rifts.length = 0; slashWaves.length = 0; shockwaves.length = 0; afterimages.length = 0;
+      blackClones.length = 0; dimAllies.length = 0; fangClones.length = 0;
+      soulMountains.length = 0; spectralHands.length = 0; ghostFlames.length = 0;
+      skyBolts.length = 0; splashes.length = 0;
+      state.phase = "fight";
+      state.paused = false;
+      refreshChips();
+      buildDock();
+    }
+
+    function startMatch(mode) {
+      initAudio();
+      state.mode = mode;
+      dom.menuModal.classList.add("hidden");
+      dom.pauseModal.classList.add("hidden");
+      dom.endModal.classList.add("hidden");
+      resetRound(true);
+    }
+
+    function updateFighter(f, dt, isPlayer) {
+      f.hitFlash = Math.max(0, f.hitFlash - dt);
+      f.atkTimer = Math.max(0, f.atkTimer - dt);
+      f.dashTimer = Math.max(0, f.dashTimer - dt);
+      f.shieldTimer = Math.max(0, f.shieldTimer - dt);
+      f.emperorTimer = Math.max(0, f.emperorTimer - dt);
+      f.stunTimer = Math.max(0, f.stunTimer - dt);
+      f.invuln = Math.max(0, f.invuln - dt);
+      for (var i = 0; i < f.cds.length; i++) f.cds[i] = Math.max(0, f.cds[i] - dt);
+      var regen = f.id === "black" ? 11 + f.form * 3 : 12 + f.form * 2.5;
+      f.ki = Math.min(MAX_KI, f.ki + regen * dt);
+
+      if (f.id === "fang") {
+        f.histAccum += dt;
+        if (f.histAccum >= 0.25) {
+          f.histAccum = 0;
+          f.history.push({ hp: f.hp, x: f.x });
+          if (f.history.length > 16) f.history.shift();
+        }
+      }
+
+      var foe = f.id === "black" ? p2 : p1;
+      if (f.stunTimer <= 0 && state.phase === "fight") {
+        if (isPlayer) {
+          var dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+          f.guard = keys.down;
+          if (f.dashTimer <= 0) {
+            if (dir !== 0 && !f.guard) { f.vx = dir * 345; f.facing = dir; }
+            else { f.vx *= 0.8; }
+          }
+        } else {
+          f.guard = false;
+          f.aiCd -= dt;
+          var dx = foe.x - f.x;
+          var dist = Math.abs(dx);
+          f.facing = dx >= 0 ? 1 : -1;
+          if (dist > 265) f.vx = f.facing * (195 + state.diff * 45);
+          else if (dist < 105) f.vx = -f.facing * 125;
+          else f.vx *= 0.82;
+
+          if (f.aiCd <= 0) {
+            var cdBase = state.diff === 2 ? 0.62 : (state.diff === 1 ? 1.0 : 1.5);
+            f.aiCd = cdBase + Math.random() * 0.5;
+            var roll = Math.random();
+            if (f.id === "black") {
+              if (f.form === 0 && roll < 0.2) useSkill(f, 7);
+              else if (dimAllies.length < 2 && roll < 0.42) useSkill(f, 4);
+              else if (blackClones.length < 2 && roll < 0.62) useSkill(f, 3);
+              else if (roll < 0.8) useSkill(f, 5);
+              else useSkill(f, Math.floor(Math.random() * 3));
+            } else {
+              if (roll < 0.22) useSkill(f, 1);
+              else if (roll < 0.36 && f.hp < 520) useSkill(f, 7);
+              else useSkill(f, Math.floor(Math.random() * 7));
+            }
+          }
+        }
+      } else {
+        f.vx *= 0.82;
+      }
+
+      var wasAir = f.y < state.groundY - 2;
+      f.vy += GRAVITY * dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.y >= state.groundY) {
+        f.y = state.groundY;
+        f.vy = 0;
+        f.jumps = 0;
+        if (wasAir) spawnSplash(f.x, f.id === "black" ? "#ff99cc" : "#6ee7b7");
+      }
+      f.x = Math.max(46, Math.min(state.w - 46, f.x));
+    }
+
+    function update(dt) {
+      state.time += dt;
+      state.shake = Math.max(0, state.shake - dt * 36);
+      state.flash = Math.max(0, state.flash - dt * 1.4);
+      state.speedLines = Math.max(0, state.speedLines - dt * 1.6);
+      state.rewindFx = Math.max(0, state.rewindFx - dt);
+      state.lightningFlash = Math.max(0, state.lightningFlash - dt * 3.5);
+      state.lightningTimer -= dt;
+      if (state.lightningTimer <= 0) { state.lightningTimer = 4 + Math.random() * 6; state.lightningFlash = 0.85; }
+      if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+      if (state.cutinTimer > 0) { state.cutinTimer -= dt; if (state.cutinTimer <= 0) dom.cutinBanner.classList.remove("show"); }
+
+      for (var ae = 0; ae < ambientEmbers.length; ae++) {
+        ambientEmbers[ae].y -= ambientEmbers[ae].s * dt;
+        if (ambientEmbers[ae].y < 0) ambientEmbers[ae].y = state.groundY;
+      }
+      for (var ap = 0; ap < ambientPetals.length; ap++) {
+        ambientPetals[ap].x += ambientPetals[ap].vx * dt;
+        ambientPetals[ap].y += ambientPetals[ap].vy * dt;
+        ambientPetals[ap].rot += dt * 2.2;
+        if (ambientPetals[ap].y > state.groundY || ambientPetals[ap].x < state.w * 0.44) {
+          ambientPetals[ap].x = state.w * (0.55 + Math.random() * 0.45);
+          ambientPetals[ap].y = -6;
+        }
+      }
+
+      if (state.phase === "menu" || state.paused) return;
+      if (state.hitstop > 0) { state.hitstop -= dt; return; }
+
+      if (state.phase === "fight") {
+        state.roundTimer = Math.max(0, state.roundTimer - dt);
+        if (state.roundTimer <= 0) { handleRoundEnd(p1.hp >= p2.hp ? "black" : "fang"); return; }
+      }
+
+      if (state.phase === "roundEnd") {
+        state.roundEndTimer -= dt;
+        if (state.roundEndTimer <= 0) {
+          var need = state.bo3 ? 2 : 1;
+          if (state.p1Wins >= need || state.p2Wins >= need) {
+            state.phase = "matchEnd";
+            var bWon = state.p1Wins >= need;
+            dom.endTitle.textContent = bWon ? "GOKU BLACK CHIẾN THẮNG!" : "PHƯƠNG NGUYÊN CHIẾN THẮNG!";
+            dom.endTitle.style.color = bWon ? "#ff5ca8" : "#34d399";
+            dom.endSub.textContent = "Tỉ số: Goku Black " + state.p1Wins + " - " + state.p2Wins + " Phương Nguyên";
+            dom.endModal.classList.remove("hidden");
+          } else { resetRound(false); }
+        }
+        return;
+      }
+
+      updateFighter(p1, dt, state.mode === "black");
+      updateFighter(p2, dt, state.mode === "fang");
+
+      var i;
+      for (i = projectiles.length - 1; i >= 0; i--) {
+        var pr = projectiles[i];
+        pr.life += dt;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        if (pr.life >= pr.maxLife || pr.x < -40 || pr.x > state.w + 40) { projectiles.splice(i, 1); continue; }
+        if (pr.owner === "black") {
+          if (Math.abs(pr.x - p2.x) < 34 && Math.abs(pr.y - (p2.y - 46)) < 50) {
+            if (p2.shieldTimer > 0) {
+              pr.owner = "fang"; pr.vx = -pr.vx * 1.18; pr.color = "#34d399";
+              addFloatText(p2.x, p2.y - 106, "PHẢN ĐÒN!", "#34d399", true);
+              addCalligraphy(p2.x, p2.y - 122, "逆", "#a7f3d0");
+              playTone(720, 980, 0.14, "sine", 0.09);
+            } else {
+              dealDamage(p1, p2, pr.dmg, Math.sign(pr.vx) * 90, -20, false);
+              projectiles.splice(i, 1);
+            }
+          }
+        } else {
+          if (Math.abs(pr.x - p1.x) < 38 && Math.abs(pr.y - (p1.y - 56)) < 60) {
+            dealDamage(p2, p1, pr.dmg, Math.sign(pr.vx) * 90, -20, false);
+            projectiles.splice(i, 1);
+          }
+        }
+      }
+
+      for (i = beams.length - 1; i >= 0; i--) {
+        var bm = beams[i];
+        bm.life += dt;
+        bm.tick += dt;
+        if (bm.life >= bm.maxLife) { beams.splice(i, 1); continue; }
+        if (bm.tick >= 0.16) {
+          bm.tick = 0;
+          if (!bm.reflected && bm.owner === "black") {
+            var inPath = bm.dir > 0 ? p2.x >= bm.x - 10 : p2.x <= bm.x + 10;
+            if (inPath && Math.abs(p2.y - 46 - bm.y) < 110) {
+              if (p2.shieldTimer > 0) {
+                bm.reflected = true; bm.owner = "fang"; bm.dir = -bm.dir; bm.x = p2.x;
+                state.hitstop = 0.05; state.shake = Math.max(state.shake, 14);
+                addFloatText(p2.x, p2.y - 110, "NGHỊCH LƯU PHẢN XẠ!", "#34d399", true);
+                addCalligraphy(p2.x, p2.y - 130, "坚持", "#a7f3d0");
+                playTone(620, 1120, 0.22, "sine", 0.11);
+              } else {
+                dealDamage(p1, p2, bm.giant ? 28 : (bm.mini ? 12 : 20), bm.dir * 130, -30, !bm.mini);
+              }
+            }
+          } else if (bm.owner === "fang") {
+            var inP1 = bm.dir > 0 ? p1.x >= bm.x - 10 : p1.x <= bm.x + 10;
+            if (inP1) dealDamage(p2, p1, bm.giant ? 28 : 16, bm.dir * 130, -30, true);
+          }
+        }
+      }
+
+      for (i = spectralHands.length - 1; i >= 0; i--) {
+        var sh = spectralHands[i];
+        sh.life += dt; sh.x += sh.vx * dt;
+        if (!sh.done && Math.abs(p1.x - sh.x) < 48) {
+          sh.done = true;
+          var stolen = Math.min(26, p1.ki);
+          p1.ki -= stolen; p2.ki = Math.min(MAX_KI, p2.ki + stolen); p1.stunTimer = 0.65;
+          addFloatText(p1.x, p1.y - 122, "HÚT " + Math.round(stolen) + " KI", "#5eead4", false);
+          dealDamage(p2, p1, 32, -p1.facing * 90, -60, false);
+          spectralHands.splice(i, 1); continue;
+        }
+        if (sh.life >= sh.maxLife) spectralHands.splice(i, 1);
+      }
+
+      for (i = blackClones.length - 1; i >= 0; i--) {
+        var cl = blackClones[i];
+        cl.life += dt; cl.atkTimer = Math.max(0, cl.atkTimer - dt); cl.hitFlash = Math.max(0, cl.hitFlash - dt); cl.aiCd -= dt;
+        if (cl.life >= cl.maxLife || cl.hp <= 0) { spawnParticles(cl.x, cl.y - 50, 12, "#ff2e88", 220, 3.5, 0.4); blackClones.splice(i, 1); continue; }
+        var cdx = p2.x - cl.x; cl.facing = cdx >= 0 ? 1 : -1;
+        if (Math.abs(cdx) > 84) cl.x += cl.facing * 225 * dt;
+        else if (cl.aiCd <= 0) { cl.aiCd = 1.1; cl.atkTimer = 0.24; dealDamage(p1, p2, 16, cl.facing * 60, 0, false); }
+      }
+
+      for (i = dimAllies.length - 1; i >= 0; i--) {
+        var al = dimAllies[i];
+        al.life += dt; al.atkTimer = Math.max(0, al.atkTimer - dt); al.hitFlash = Math.max(0, al.hitFlash - dt); al.aiCd -= dt;
+        if (al.life >= al.maxLife || al.hp <= 0) { spawnParticles(al.x, al.y - 56, 16, al.color, 260, 4, 0.5); dimAllies.splice(i, 1); continue; }
+        var adx = p2.x - al.x; al.facing = adx >= 0 ? 1 : -1;
+        if (al.id === "fused") {
+          if (Math.abs(adx) > 250) al.x += al.facing * 170 * dt;
+          if (al.aiCd <= 0) { al.aiCd = 1.9; skyBolts.push({ x: p2.x, life: 0, maxLife: 0.62, hit: false }); }
+        } else if (al.id === "vegeta" || al.id === "gohan") {
+          if (Math.abs(adx) > 220) al.x += al.facing * 200 * dt;
+          if (al.aiCd <= 0) { al.aiCd = 1.5; projectiles.push({ owner: "black", x: al.x + al.facing * 24, y: al.y - 58, vx: al.facing * 700, vy: 0, dmg: 18, r: 8, color: al.color, life: 0, maxLife: 1.5 }); }
+        } else {
+          if (Math.abs(adx) > 84) al.x += al.facing * 245 * dt;
+          else if (al.aiCd <= 0) { al.aiCd = 1.05; al.atkTimer = 0.24; dealDamage(p1, p2, 22, al.facing * 90, -20, false); }
+        }
+      }
+
+      for (i = fangClones.length - 1; i >= 0; i--) {
+        var fc = fangClones[i];
+        fc.life += dt; fc.aiCd -= dt;
+        if (fc.life >= fc.maxLife) { fangClones.splice(i, 1); continue; }
+        var fdx = p1.x - fc.x; fc.facing = fdx >= 0 ? 1 : -1;
+        if (Math.abs(fdx) > 76) fc.x += fc.facing * (fc.dragon ? 265 : 215) * dt;
+        else if (fc.aiCd <= 0) { fc.aiCd = 1.05; dealDamage(p2, p1, fc.dragon ? 24 : 16, fc.facing * 70, 0, false); }
+      }
+
+      for (i = skyBolts.length - 1; i >= 0; i--) {
+        var sb = skyBolts[i]; sb.life += dt;
+        if (!sb.hit && sb.life >= 0.22) { sb.hit = true; if (Math.abs(p2.x - sb.x) < 62) dealDamage(p1, p2, 34, 0, -110, true); }
+        if (sb.life >= sb.maxLife) skyBolts.splice(i, 1);
+      }
+
+      for (i = ghostFlames.length - 1; i >= 0; i--) {
+        var gf = ghostFlames[i]; gf.life += dt;
+        var gdx = p1.x - gf.x; var gdy = (p1.y - 52) - gf.y; var gd = Math.hypot(gdx, gdy) || 1;
+        gf.x += (gdx / gd) * 255 * dt; gf.y += (gdy / gd) * 255 * dt;
+        if (gd < 34) { dealDamage(p2, p1, 22, Math.sign(gdx) * 90, -20, false); ghostFlames.splice(i, 1); continue; }
+        if (gf.life >= gf.maxLife) ghostFlames.splice(i, 1);
+      }
+
+      for (i = soulMountains.length - 1; i >= 0; i--) { soulMountains[i].life += dt; if (soulMountains[i].life >= soulMountains[i].maxLife) soulMountains.splice(i, 1); }
+      for (i = rifts.length - 1; i >= 0; i--) { rifts[i].life += dt; if (rifts[i].life >= rifts[i].maxLife) rifts.splice(i, 1); }
+      for (i = slashWaves.length - 1; i >= 0; i--) { slashWaves[i].life += dt; if (slashWaves[i].life >= slashWaves[i].maxLife) slashWaves.splice(i, 1); }
+      for (i = shockwaves.length - 1; i >= 0; i--) { shockwaves[i].life += dt; if (shockwaves[i].life >= shockwaves[i].maxLife) shockwaves.splice(i, 1); }
+      for (i = afterimages.length - 1; i >= 0; i--) { afterimages[i].life += dt; if (afterimages[i].life >= afterimages[i].maxLife) afterimages.splice(i, 1); }
+      for (i = splashes.length - 1; i >= 0; i--) { splashes[i].life += dt; if (splashes[i].life >= splashes[i].maxLife) splashes.splice(i, 1); }
+      for (i = particles.length - 1; i >= 0; i--) {
+        var pt = particles[i]; pt.life += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.94; pt.vy *= 0.94;
+        if (pt.life >= pt.maxLife) particles.splice(i, 1);
+      }
+      for (i = floatTexts.length - 1; i >= 0; i--) { var ft = floatTexts[i]; ft.life += dt; ft.y -= 44 * dt; if (ft.life >= ft.maxLife) floatTexts.splice(i, 1); }
+      for (i = calligraphy.length - 1; i >= 0; i--) { calligraphy[i].life += dt; calligraphy[i].y -= 28 * dt; if (calligraphy[i].life >= calligraphy[i].maxLife) calligraphy.splice(i, 1); }
+    }
+
+    function syncHud() {
+      var p1Pct = (p1.hp / MAX_HP * 100) + "%";
+      dom.p1Hp.style.width = p1Pct; dom.p1Ghost.style.width = p1Pct;
+      dom.p1Ki.style.width = (p1.ki / MAX_KI * 100) + "%";
+      dom.p1HpText.textContent = Math.ceil(p1.hp) + "/" + MAX_HP;
+
+      var p2Pct = (p2.hp / MAX_HP * 100) + "%";
+      dom.p2Hp.style.width = p2Pct; dom.p2Ghost.style.width = p2Pct;
+      dom.p2Ki.style.width = (p2.ki / MAX_KI * 100) + "%";
+      dom.p2HpText.textContent = Math.ceil(p2.hp) + "/" + MAX_HP;
+
+      dom.roundText.textContent = "HIỆP " + state.round;
+      dom.timerText.textContent = String(Math.ceil(state.roundTimer)).padStart(2, "0");
+      var p1P = (state.p1Wins >= 1 ? "●" : "○") + " " + (state.bo3 ? (state.p1Wins >= 2 ? "●" : "○") : "");
+      var p2P = (state.p2Wins >= 1 ? "●" : "○") + " " + (state.bo3 ? (state.p2Wins >= 2 ? "●" : "○") : "");
+      dom.winPips.textContent = p1P + " | " + p2P;
+
+      if (state.combo >= 2 && state.comboTimer > 0) { dom.comboBox.classList.add("show"); dom.comboNum.textContent = state.combo + "x"; }
+      else { dom.comboBox.classList.remove("show"); }
+
+      dom.p1Badges.innerHTML = "";
+      var maxCl = p1.form === 2 ? 5 : (p1.form === 1 ? 4 : 3);
+      var maxAl = p1.form === 2 ? 4 : 3;
+      var b1 = document.createElement("span"); b1.className = "badge pink"; b1.textContent = "Phân thân: " + blackClones.length + "/" + maxCl;
+      var b2 = document.createElement("span"); b2.className = "badge purple"; b2.textContent = "Dị giới: " + dimAllies.length + "/" + maxAl;
+      dom.p1Badges.appendChild(b1); dom.p1Badges.appendChild(b2);
+      if (p1.form === 2) { var b3 = document.createElement("span"); b3.className = "badge red"; b3.textContent = "SS4"; dom.p1Badges.appendChild(b3); }
+
+      dom.p2Badges.innerHTML = "";
+      var f1 = document.createElement("span"); f1.className = "badge jade"; f1.textContent = (p2.form === 2 ? "Vạn giao: " : "Vạn ngã: ") + fangClones.length;
+      dom.p2Badges.appendChild(f1);
+      if (p2.shieldTimer > 0) { var f2 = document.createElement("span"); f2.className = "badge gold"; f2.textContent = "坚持 NGHỊCH LƯU"; dom.p2Badges.appendChild(f2); }
+      if (p2.form === 1) { var f3 = document.createElement("span"); f3.className = "badge jade"; f3.textContent = "霸体 SIÊU GIÁP"; dom.p2Badges.appendChild(f3); }
+      if (p2.emperorTimer > 0) { var f4 = document.createElement("span"); f4.className = "badge purple"; f4.textContent = "阎帝 DIÊM ĐẾ"; dom.p2Badges.appendChild(f4); }
+
+      var actor = state.mode === "black" ? p1 : p2;
+      for (var i = 0; i < dockButtons.length; i++) {
+        var db = dockButtons[i];
+        if (actor.id === "fang" && db.idx === 0) db.nameEl.textContent = p2.form === 2 ? "Vạn Giao" : "Vạn Ngã";
+        var rem = actor.cds[db.idx];
+        if (rem > 0.05) { db.btn.classList.add("on-cd"); db.cdEl.textContent = rem.toFixed(1) + "s"; }
+        else { db.btn.classList.remove("on-cd"); }
+      }
+    }
+
+    function drawArena() {
+      var w = state.w, h = state.h, gy = state.groundY;
+      var sky = ctx.createLinearGradient(0, 0, w, 0);
+      if (p1.form === 2) { sky.addColorStop(0, "#120208"); sky.addColorStop(0.32, "#2b0618"); }
+      else { sky.addColorStop(0, "#1b0521"); sky.addColorStop(0.34, "#3b0a2b"); }
+      sky.addColorStop(0.5, "#111622");
+      sky.addColorStop(0.72, "#0d2f2b");
+      sky.addColorStop(1, "#07211f");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      if (state.lightningFlash > 0) {
+        ctx.save(); ctx.globalAlpha = state.lightningFlash * 0.4; ctx.fillStyle = "#f0abfc"; ctx.fillRect(0, 0, w * 0.5, gy);
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(w * 0.22, 0); ctx.lineTo(w * 0.19, gy * 0.3); ctx.lineTo(w * 0.25, gy * 0.48); ctx.lineTo(w * 0.21, gy * 0.78); ctx.stroke();
+        ctx.restore();
+      }
+
+      var glowL = ctx.createRadialGradient(w * 0.18, gy * 0.42, 10, w * 0.18, gy * 0.42, w * 0.35);
+      glowL.addColorStop(0, "rgba(255, 46, 136, 0.26)"); glowL.addColorStop(1, "transparent");
+      ctx.fillStyle = glowL; ctx.fillRect(0, 0, w * 0.6, gy);
+
+      var moonG = ctx.createRadialGradient(w * 0.82, gy * 0.26, 8, w * 0.82, gy * 0.26, 95);
+      moonG.addColorStop(0, "rgba(236, 253, 245, 0.92)"); moonG.addColorStop(0.3, "rgba(167, 243, 208, 0.28)"); moonG.addColorStop(1, "transparent");
+      ctx.fillStyle = moonG; ctx.beginPath(); ctx.arc(w * 0.82, gy * 0.26, 95, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = "rgba(18, 6, 20, 0.85)";
+      for (var bx = 8; bx < w * 0.49; bx += 64) {
+        var bh = 80 + ((bx * 43) % 150);
+        ctx.fillRect(bx, gy - bh, 48, bh);
+        if (bx % 3 === 0) {
+          ctx.fillStyle = "rgba(255, 92, 168, 0.22)";
+          ctx.fillRect(bx + 10, gy - bh + 22, 7, 10);
+          ctx.fillRect(bx + 26, gy - bh + 54, 7, 10);
+          ctx.fillStyle = "rgba(18, 6, 20, 0.85)";
+        }
+      }
+
+      ctx.fillStyle = "rgba(14, 52, 48, 0.45)";
+      ctx.beginPath(); ctx.moveTo(w * 0.48, gy); ctx.lineTo(w * 0.64, gy - 195); ctx.lineTo(w * 0.82, gy - 110); ctx.lineTo(w + 20, gy - 230); ctx.lineTo(w + 20, gy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(6, 36, 34, 0.78)";
+      ctx.beginPath(); ctx.moveTo(w * 0.52, gy); ctx.lineTo(w * 0.6, gy - 115); ctx.lineTo(w * 0.73, gy - 68); ctx.lineTo(w * 0.88, gy - 148); ctx.lineTo(w + 20, gy - 70); ctx.lineTo(w + 20, gy); ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = "#080910"; ctx.fillRect(0, gy, w * 0.5, h - gy);
+      var riverG = ctx.createLinearGradient(w * 0.5, gy, w * 0.5, h);
+      riverG.addColorStop(0, "#0a3f38"); riverG.addColorStop(1, "#041c1a");
+      ctx.fillStyle = riverG; ctx.fillRect(w * 0.5, gy, w * 0.5, h - gy);
+
+      ctx.strokeStyle = "rgba(110, 231, 183, 0.38)"; ctx.lineWidth = 2;
+      for (var rx = w * 0.51; rx < w + 40; rx += 56) {
+        var ox = (state.time * 48) % 56;
+        ctx.beginPath(); ctx.moveTo(rx - ox, gy + 18); ctx.quadraticCurveTo(rx - ox + 14, gy + 14, rx - ox + 28, gy + 18); ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.2)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+
+      ctx.fillStyle = "#ff5ca8";
+      ambientEmbers.forEach(function (e) { ctx.fillRect(e.x, e.y, e.r, e.r); });
+      ctx.fillStyle = "#d1fae5";
+      ambientPetals.forEach(function (p) {
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      });
+    }
+
+    function drawBlackRig(f, isClone, isReflection) {
+      ctx.save();
+      ctx.translate(f.x, isReflection ? state.groundY + (state.groundY - f.y) : f.y);
+      if (isReflection) { ctx.scale(f.facing, -0.55); ctx.globalAlpha = 0.24; }
+      else { if (f.hitFlash > 0) ctx.filter = "brightness(2.2)"; ctx.scale(f.facing, 1); }
+
+      var breathe = Math.sin(state.time * 4.5) * 2.5;
+      if (!isReflection && f.form > 0) {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = f.form === 2 ? "rgba(220, 38, 38, 0.28)" : "rgba(255, 46, 136, 0.24)";
+        ctx.beginPath(); ctx.ellipse(0, -58, 38 + Math.sin(state.time * 18) * 6, 74 + Math.cos(state.time * 16) * 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      if (f.form === 2) {
+        ctx.strokeStyle = "#9f1239"; ctx.lineWidth = 7; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-10, -36); ctx.quadraticCurveTo(-36, -24 + Math.sin(state.time * 8) * 12, -52, -48); ctx.stroke();
+      }
+      ctx.strokeStyle = "#090d16"; ctx.lineWidth = 2; ctx.fillStyle = "#1f2937";
+      ctx.beginPath(); ctx.roundRect(-13, -38, 11, 38, 4); ctx.roundRect(3, -38, 11, 38, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = f.form === 2 ? "#be123c" : "#334155";
+      ctx.beginPath(); ctx.roundRect(-16, -78 + breathe, 32, 42, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = f.form === 2 ? "#06b6d4" : "#dc2626";
+      ctx.fillRect(-16, -44 + breathe, 32, 7);
+
+      if (f.atkTimer > 0 && !isReflection) {
+        ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "#ff2e88";
+        ctx.beginPath(); ctx.moveTo(10, -68); ctx.lineTo(64, -62); ctx.lineTo(14, -56); ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+      ctx.fillStyle = "#f1c2a0"; ctx.beginPath(); ctx.arc(0, -90 + breathe, 12.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (f.form === 2) { ctx.fillStyle = "#dc2626"; ctx.fillRect(2, -93 + breathe, 8, 3); }
+      ctx.fillStyle = f.form > 0 ? "#ff5ca8" : "#0f172a"; ctx.fillRect(4, -92 + breathe, 5, 2.5);
+      ctx.fillStyle = f.form === 0 ? "#090d16" : (f.form === 1 ? "#ff5ca8" : "#3b0764");
+      ctx.beginPath();
+      ctx.moveTo(-16, -94 + breathe); ctx.lineTo(-26, -112 + breathe); ctx.lineTo(-8, -106 + breathe);
+      ctx.lineTo(0, -128 + breathe); ctx.lineTo(10, -106 + breathe); ctx.lineTo(22, -110 + breathe); ctx.lineTo(12, -94 + breathe);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      if (isClone && !isReflection) {
+        ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(f.x - 16, f.y - 134, 32, 4);
+        ctx.fillStyle = "#ff5ca8"; ctx.fillRect(f.x - 16, f.y - 134, 32 * Math.max(0, f.hp / f.maxHp), 4);
+      }
+    }
+
+    function drawAllyRig(al) {
+      ctx.save(); ctx.translate(al.x, al.y);
+      if (al.hitFlash > 0) ctx.filter = "brightness(2)";
+      ctx.scale(al.facing, 1);
+      if (al.id === "fused") {
+        ctx.save(); ctx.translate(0, -70); ctx.rotate(state.time * 1.6);
+        ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      ctx.strokeStyle = "#090d16"; ctx.lineWidth = 1.8; ctx.fillStyle = "#1e1b4b";
+      ctx.fillRect(-11, -38, 10, 38); ctx.fillRect(3, -38, 10, 38);
+      ctx.fillStyle = al.color; ctx.beginPath(); ctx.roundRect(-14, -76, 28, 40, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = (al.id === "zamasu" || al.id === "fused") ? "#86efac" : "#f1c2a0";
+      ctx.beginPath(); ctx.arc(0, -88, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (al.id === "crimson") { ctx.fillStyle = "#09090b"; ctx.fillRect(-10, -96, 20, 12); ctx.fillStyle = "#ef4444"; ctx.fillRect(2, -92, 6, 4); }
+      else if (al.id === "zamasu" || al.id === "fused") { ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.moveTo(-4, -98); ctx.lineTo(2, -118); ctx.lineTo(10, -96); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(al.x - 20, al.y - 122, 40, 4);
+      ctx.fillStyle = al.color; ctx.fillRect(al.x - 20, al.y - 122, 40 * Math.max(0, al.hp / al.maxHp), 4);
+      ctx.font = "800 9px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#ffffff"; ctx.fillText(al.name, al.x, al.y - 126);
+    }
+
+    function drawFangRig(f, isReflection) {
+      ctx.save();
+      ctx.translate(f.x, isReflection ? state.groundY + (state.groundY - f.y) : f.y);
+      if (isReflection) { ctx.scale(f.facing, -0.46); ctx.globalAlpha = 0.26; }
+      else { if (f.hitFlash > 0) ctx.filter = "brightness(2.2)"; ctx.scale(f.facing, 1); }
+
+      var breathe = Math.sin(state.time * 4) * 1.6;
+      if (f.form === 3) {
+        ctx.save(); ctx.translate(0, -56 + breathe); ctx.rotate(state.time * 1.1);
+        ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      if (f.form === 2) {
+        ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 5.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-8, -28); ctx.quadraticCurveTo(-36, -15, -52, -38 + Math.sin(state.time * 7) * 9); ctx.stroke();
+        if (!isReflection) {
+          for (var s = 0; s < 6; s++) {
+            var sa = state.time * 2.6 + (s * Math.PI) / 3;
+            ctx.fillStyle = "#e0f2fe"; ctx.fillRect(Math.cos(sa) * 38 - 1.5, -52 + Math.sin(sa) * 24 - 9, 3, 18);
+          }
+        }
+      }
+      var robe = f.emperorTimer > 0 ? "#1e1b4b" : (f.form === 1 ? "#064e3b" : (f.form === 2 ? "#0e7490" : (f.form === 3 ? "#1e1b4b" : "#f1f5f9")));
+      ctx.strokeStyle = "#090d16"; ctx.lineWidth = 2; ctx.fillStyle = robe;
+      ctx.beginPath(); ctx.moveTo(-16, -66 + breathe); ctx.lineTo(16, -66 + breathe); ctx.lineTo(22, 0); ctx.lineTo(-22, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (f.form === 1) {
+        ctx.strokeStyle = "#34d399"; ctx.lineWidth = 4.2;
+        for (var a = 0; a < 3; a++) {
+          var wy = -56 + a * 10; var ang = Math.sin(state.time * 6 + a) * 8;
+          ctx.beginPath(); ctx.moveTo(-12, wy); ctx.lineTo(-30, wy + ang); ctx.moveTo(12, wy); ctx.lineTo(30, wy - ang); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = f.form === 1 ? "#a7f3d0" : "#f3d6c4";
+      ctx.beginPath(); ctx.arc(0, -76 + breathe, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (f.form === 2) {
+        ctx.fillStyle = "#bae6fd";
+        ctx.beginPath(); ctx.moveTo(-5, -84 + breathe); ctx.lineTo(-12, -100 + breathe); ctx.lineTo(-1, -86 + breathe);
+        ctx.moveTo(5, -84 + breathe); ctx.lineTo(12, -100 + breathe); ctx.lineTo(1, -86 + breathe); ctx.fill();
+      }
+      ctx.fillStyle = "#090d16";
+      ctx.beginPath(); ctx.moveTo(-12, -78 + breathe); ctx.lineTo(-19, -40 + breathe); ctx.lineTo(-6, -82 + breathe); ctx.lineTo(10, -82 + breathe); ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      if (!isReflection && f.shieldTimer > 0) {
+        ctx.save(); ctx.strokeStyle = "#34d399"; ctx.fillStyle = "rgba(16, 185, 129, 0.16)"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(f.x, f.y - 44, 54, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+    }
+
+    function render() {
+      ctx.save();
+      if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+      drawArena();
+      drawBlackRig(p1, false, true);
+      drawFangRig(p2, true);
+
+      soulMountains.forEach(function (sm) {
+        var a = 1 - sm.life / sm.maxLife;
+        ctx.save(); ctx.globalAlpha = a * 0.85; ctx.fillStyle = "#581c87"; ctx.strokeStyle = "#f472b6"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(sm.x - 110, sm.y); ctx.lineTo(sm.x, sm.y - 250); ctx.lineTo(sm.x + 110, sm.y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      });
+      rifts.forEach(function (r) {
+        var a = 1 - r.life / r.maxLife;
+        ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = r.color; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.ellipse(r.x, r.y, 18 + (1 - a) * 16, 56, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      });
+      afterimages.forEach(function (ai) {
+        ctx.save(); ctx.globalAlpha = (1 - ai.life / ai.maxLife) * 0.45; ctx.fillStyle = ai.color;
+        ctx.beginPath(); ctx.roundRect(ai.x - 14, ai.y - 90, 28, 90, 8); ctx.fill(); ctx.restore();
+      });
+
+      drawBlackRig(p1, false, false);
+      blackClones.forEach(function (cl) { drawBlackRig(cl, true, false); });
+      dimAllies.forEach(function (al) { drawAllyRig(al); });
+      drawFangRig(p2, false);
+
+      fangClones.forEach(function (fc) {
+        ctx.save(); ctx.translate(fc.x, fc.y);
+        if (fc.dragon) { ctx.fillStyle = "#bae6fd"; ctx.beginPath(); ctx.ellipse(0, 0, 28, 11, 0, 0, Math.PI * 2); ctx.fill(); }
+        else { ctx.fillStyle = "rgba(16, 185, 129, 0.85)"; ctx.beginPath(); ctx.roundRect(-10, -72, 20, 72, 5); ctx.fill(); }
+        ctx.restore();
+      });
+
+      skyBolts.forEach(function (sb) {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = sb.life < 0.22 ? "rgba(253, 224, 71, 0.35)" : "rgba(253, 224, 71, 0.92)";
+        var bw = sb.life < 0.22 ? 10 : 44;
+        ctx.fillRect(sb.x - bw * 0.5, 0, bw, state.groundY); ctx.restore();
+      });
+      beams.forEach(function (bm) {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        var h = bm.giant ? 62 : (bm.mini ? 18 : 36);
+        var col = bm.owner === "black" ? "#ff2e88" : "#34d399";
+        var endX = bm.dir > 0 ? state.w : 0;
+        ctx.strokeStyle = col; ctx.lineWidth = h; ctx.beginPath(); ctx.moveTo(bm.x, bm.y); ctx.lineTo(endX, bm.y); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = h * 0.36; ctx.beginPath(); ctx.moveTo(bm.x, bm.y); ctx.lineTo(endX, bm.y); ctx.stroke();
+        ctx.restore();
+      });
+      projectiles.forEach(function (pr) {
+        ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = pr.color;
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 1.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 0.65, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      });
+      spectralHands.forEach(function (sh) {
+        ctx.save(); ctx.fillStyle = "rgba(94, 234, 212, 0.72)"; ctx.strokeStyle = "#ccfbf1"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sh.x, sh.y, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+      });
+      ghostFlames.forEach(function (gf) {
+        ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "#a855f7";
+        ctx.beginPath(); ctx.arc(gf.x, gf.y, 13, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      });
+      slashWaves.forEach(function (sw) {
+        var a = 1 - sw.life / sw.maxLife;
+        ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = sw.color; ctx.lineWidth = 10 * a;
+        ctx.beginPath(); ctx.arc(sw.x, sw.y, 46, -1.1, 1.1); ctx.stroke(); ctx.restore();
+      });
+      shockwaves.forEach(function (sk) {
+        var t = sk.life / sk.maxLife;
+        ctx.save(); ctx.strokeStyle = sk.color; ctx.globalAlpha = 1 - t; ctx.lineWidth = 9 * (1 - t);
+        ctx.beginPath(); ctx.arc(sk.x, sk.y, sk.r + sk.maxR * t, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      });
+      splashes.forEach(function (sp) {
+        var t = sp.life / sp.maxLife;
+        ctx.save(); ctx.strokeStyle = sp.color; ctx.globalAlpha = 1 - t; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(sp.x, sp.y + 4, 16 + t * 44, 5 + t * 8, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      });
+      particles.forEach(function (pt) {
+        ctx.globalAlpha = 1 - pt.life / pt.maxLife; ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      calligraphy.forEach(function (cg) {
+        ctx.save(); ctx.globalAlpha = 1 - cg.life / cg.maxLife; ctx.font = "900 44px serif";
+        ctx.textAlign = "center"; ctx.fillStyle = cg.color; ctx.fillText(cg.ch, cg.x, cg.y); ctx.restore();
+      });
+      floatTexts.forEach(function (ft) {
+        ctx.save(); ctx.globalAlpha = 1 - ft.life / ft.maxLife;
+        ctx.font = ft.big ? "900 20px system-ui, sans-serif" : "900 15px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.fillStyle = "#000000"; ctx.fillText(ft.txt, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color; ctx.fillText(ft.txt, ft.x, ft.y); ctx.restore();
+      });
+      if (state.speedLines > 0) {
+        ctx.save(); ctx.globalAlpha = Math.min(0.45, state.speedLines); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+        for (var sl = 0; sl < 16; sl++) {
+          var sy = ((sl * 67 + state.time * 900) % state.h);
+          ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(state.w * 0.25, sy - 40); ctx.moveTo(state.w, sy + 20); ctx.lineTo(state.w * 0.75, sy + 60); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (state.rewindFx > 0) {
+        ctx.save(); ctx.globalAlpha = Math.min(0.45, state.rewindFx * 0.35); ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(state.w * 0.5, state.h * 0.45, 130, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      if (state.flash > 0) { ctx.fillStyle = state.flashColor; ctx.globalAlpha = state.flash; ctx.fillRect(0, 0, state.w, state.h); ctx.globalAlpha = 1; }
+      ctx.restore();
+    }
+
+    // EXPOSE SAFE GLOBAL UI HANDLERS FOR INLINE ONCLICK
+    window.GB_UI = {
+      start: function (mode) { try { startMatch(mode); } catch (e) {} },
+      pause: function () {
+        if (state.phase !== "fight") return;
+        state.paused = !state.paused;
+        dom.pauseModal.classList.toggle("hidden", !state.paused);
+      },
+      resume: function () { state.paused = false; dom.pauseModal.classList.add("hidden"); },
+      restart: function () { try { startMatch(state.mode); } catch (e) {} },
+      menu: function () {
+        state.phase = "menu"; state.paused = false;
+        dom.pauseModal.classList.add("hidden"); dom.endModal.classList.add("hidden"); dom.menuModal.classList.remove("hidden");
+      },
+      hideHud: function () { document.body.classList.toggle("hide-hud"); },
+      mute: function () {
+        initAudio(); state.muted = !state.muted;
+        dom.btnMute.textContent = state.muted ? "🔇" : "🔊";
+        dom.btnMute.classList.toggle("active", !state.muted);
+      },
+      toggleInf: function () {
+        state.infKi = !state.infKi;
+        dom.optInf.textContent = "∞ Năng lượng: " + (state.infKi ? "Bật" : "Tắt");
+        dom.optInf.classList.toggle("active", state.infKi);
+        dom.btnInfHud.classList.toggle("active", state.infKi);
+      },
+      toggleFormat: function () {
+        state.bo3 = !state.bo3;
+        dom.optFormat.textContent = "Thể thức: " + (state.bo3 ? "Bo3" : "1 Hiệp");
+      },
+      toggleDiff: function () {
+        state.diff = (state.diff + 1) % 3;
+        dom.optDiff.textContent = "AI: " + (state.diff === 0 ? "Dễ" : (state.diff === 1 ? "Vừa" : "Khó"));
+      }
+    };
+
+    function bindHold(el, downFn, upFn) {
+      if (!el) return;
+      el.addEventListener("pointerdown", function (e) { e.preventDefault(); initAudio(); downFn(); });
+      el.addEventListener("pointerup", function (e) { e.preventDefault(); upFn(); });
+      el.addEventListener("pointercancel", upFn);
+      el.addEventListener("pointerleave", upFn);
+    }
+    bindHold(document.getElementById("tnLeft"), function () { keys.left = true; }, function () { keys.left = false; });
+    bindHold(document.getElementById("tnRight"), function () { keys.right = true; }, function () { keys.right = false; });
+    bindHold(document.getElementById("tnGuard"), function () { keys.down = true; }, function () { keys.down = false; });
+    var tnDash = document.getElementById("tnDash");
+    if (tnDash) tnDash.addEventListener("pointerdown", function (e) { e.preventDefault(); initAudio(); performDash(state.mode === "black" ? p1 : p2); });
+    var tnAtk = document.getElementById("tnAtk");
+    if (tnAtk) tnAtk.addEventListener("pointerdown", function (e) { e.preventDefault(); initAudio(); performMelee(state.mode === "black" ? p1 : p2); });
+    var tnJump = document.getElementById("tnJump");
+    if (tnJump) tnJump.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); initAudio();
+      var act = state.mode === "black" ? p1 : p2;
+      if (act.jumps < 2) { act.vy = -660; act.jumps++; }
+    });
+
+    window.addEventListener("keydown", function (e) {
+      var k = e.key.toLowerCase();
+      var actor = state.mode === "black" ? p1 : p2;
+      if (k === "a" || e.key === "ArrowLeft") keys.left = true;
+      else if (k === "d" || e.key === "ArrowRight") keys.right = true;
+      else if (k === "s" || e.key === "ArrowDown" || k === "k") keys.down = true;
+      else if (k === "shift" && state.phase === "fight") performDash(actor);
+      else if ((k === "j" || k === " ") && state.phase === "fight") performMelee(actor);
+      else if ((k === "w" || e.key === "ArrowUp") && state.phase === "fight" && !state.paused) {
+        if (actor.jumps < 2) { actor.vy = -660; actor.jumps++; }
+      } else if (k === "p" && state.phase === "fight") window.GB_UI.pause();
+      else if (k === "h") window.GB_UI.hideHud();
+      else if (k === "t" && state.phase === "fight") {
+        initAudio();
+        if (state.mode === "black") setBlackForm((p1.form + 1) % 3, false);
+        else setFangForm((p2.form + 1) % 4, false);
+      } else if (k === "r" && state.phase === "fight") { initAudio(); useSkill(actor, 7); }
+      else if (k >= "1" && k <= "7" && state.phase === "fight") {
+        initAudio();
+        var sIdx = Number(k) - 1;
+        if (state.mode === "black" && sIdx === 6) return;
+        useSkill(actor, sIdx);
+      }
+    });
+
+    window.addEventListener("keyup", function (e) {
+      var k = e.key.toLowerCase();
+      if (k === "a" || e.key === "ArrowLeft") keys.left = false;
+      else if (k === "d" || e.key === "ArrowRight") keys.right = false;
+      else if (k === "s" || e.key === "ArrowDown" || k === "k") keys.down = false;
+    });
+
+    window.addEventListener("resize", function () { resize(); initAmbience(); });
+
+    resize();
+    initAmbience();
+    buildChips();
+    buildDock();
+
+    var lastTime = performance.now();
+    function loop(now) {
+      try {
+        var dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        syncHud();
+      } catch (err) {}
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { try { boot(); } catch (e) {} });
+  } else {
+    try { boot(); } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>
